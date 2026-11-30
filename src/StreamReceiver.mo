@@ -62,6 +62,11 @@ module {
       } else stop();
     };
 
+    func checkTimeout() {
+      let ?arg = timeoutArg else return;
+      if ((arg.1 () - lastChunkReceived_) > arg.0) stop();
+    };
+
     func resetTimeout() {
       let ?arg = timeoutArg else return;
       lastChunkReceived_ := arg.1 ();
@@ -133,7 +138,7 @@ module {
 
     /// Flag if receiver is stopped (manually or by inactivity timeout)
     public func isStopped() : Bool {
-      checkTimeAndStop();
+      checkTimeout();
       stopped_;
     };
   };
