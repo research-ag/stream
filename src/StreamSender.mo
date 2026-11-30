@@ -117,7 +117,9 @@ module {
       buffer.end() >= maxStreamLength;
     };
 
-    /// Add item to the `StreamSender`'s queue. Return number of succesfull `push` call, or error in case of lack of space.
+    /// Add item to the `StreamSender`'s queue.
+    /// Return the stream index assigned to the item (which equals the number of previously successful `push` calls),
+    /// or an error if the queue is full (`#NoSpace`) or `maxStreamLength` is reached (`#LimitExceeded`).
     public func push(item : Q) : Result<Nat, { #NoSpace; #LimitExceeded }> {
       if (queueFull()) return #err(#NoSpace);
       if (streamLengthExceeded()) return #err(#LimitExceeded);
@@ -126,7 +128,7 @@ module {
 
     /// Get the stream sender's status for inspection.
     ///
-    /// The function is sychronous. It can be used (optionally) by the user of
+    /// The function is synchronous. It can be used (optionally) by the user of
     /// the class before calling the asynchronous function sendChunk.
     ///
     /// sendChunk will attempt to send a chunk if and only if the status is
