@@ -152,7 +152,7 @@ module {
       if (shutdown) return #shutdown;
       if (stopped) return #stopped;
       if (paused) return #paused;
-      if (concurrentChunks == settings.windowSize) return #busy;
+      if (concurrentChunks >= settings.windowSize) return #busy;
       return #ready;
     };
 
@@ -168,7 +168,7 @@ module {
       if (shutdown) throw Error.reject("Sender shut down");
       if (stopped) throw Error.reject("Stream stopped by receiver");
       if (paused) throw Error.reject("Stream is paused");
-      if (concurrentChunks == settings.windowSize) throw Error.reject("Stream is busy");
+      if (concurrentChunks >= settings.windowSize) throw Error.reject("Stream is busy");
 
       let start = head;
       let elements = do {
@@ -360,7 +360,7 @@ module {
     public func isStopped() : Bool = stopped;
 
     /// Check busy status of sender.
-    public func isBusy() : Bool = concurrentChunks == settings.windowSize;
+    public func isBusy() : Bool = concurrentChunks >= settings.windowSize;
 
     /// Check busy level of sender, e.g. current amount of outgoing calls in flight.
     public func busyLevel() : Nat = concurrentChunks;
