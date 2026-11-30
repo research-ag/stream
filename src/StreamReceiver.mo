@@ -62,6 +62,11 @@ module {
       } else stop();
     };
 
+    func checkTimeout() {
+      let ?arg = timeoutArg else return;
+      if ((arg.1 () - lastChunkReceived_) > arg.0) stop();
+    };
+
     func resetTimeout() {
       let ?arg = timeoutArg else return;
       lastChunkReceived_ := arg.1 ();
@@ -76,7 +81,7 @@ module {
       stopped_,
     );
 
-    /// Unhare data in order to store in stable variable. No validation is performed.
+    /// Unshare data in order to restore from stable variable. No validation is performed.
     public func unshare(data : StableData) {
       length_ := data.0;
       lastChunkReceived_ := data.1;
@@ -84,8 +89,10 @@ module {
     };
 
     /// Returns `#gap` if start position in ChunkMessage does not match internal length.
-    /// Returns `#stopped` if the receiver is already stopped or maximum waiting time between chunks is exceeded.
-    /// Otherwise processes a chunk and call `itemCallback` on each item.
+    /// Returns `#stop 0` if the receiver is already stopped or maximum waiting time between chunks is exceeded.
+    /// Otherwise processes a chunk and calls `itemCallback` on each item.
+    /// Returns `#stop i` if only the first `i` items of the chunk were accepted,
+    /// i.e. if `itemCallback` returned `false` or the maximum stream length was reached.
     /// A #ping message is handled equivalently to a #chunk of length zero.
     public func onChunk(cm : Types.ChunkMessage<T>) : Types.ControlMessage {
       let ret = processChunk(cm);
@@ -108,7 +115,7 @@ module {
       };
       let #chunk ch = msg else return #ok;
       let n = switch (maxLength) {
-        case (?max) min(max - length_, ch.size());
+        case (?max) if (max > length_) min(max - length_, ch.size()) else 0;
         case (null) ch.size();
       };
       var i = 0;
@@ -131,7 +138,7 @@ module {
 
     /// Flag if receiver is stopped (manually or by inactivity timeout)
     public func isStopped() : Bool {
-      checkTimeAndStop();
+      checkTimeout();
       stopped_;
     };
   };

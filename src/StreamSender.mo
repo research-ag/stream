@@ -117,7 +117,9 @@ module {
       buffer.end() >= maxStreamLength;
     };
 
-    /// Add item to the `StreamSender`'s queue. Return number of succesfull `push` call, or error in case of lack of space.
+    /// Add item to the `StreamSender`'s queue.
+    /// Return the stream index assigned to the item (which equals the number of previously successful `push` calls),
+    /// or an error if the queue is full (`#NoSpace`) or `maxStreamLength` is reached (`#LimitExceeded`).
     public func push(item : Q) : Result<Nat, { #NoSpace; #LimitExceeded }> {
       if (queueFull()) return #err(#NoSpace);
       if (streamLengthExceeded()) return #err(#LimitExceeded);
@@ -126,7 +128,7 @@ module {
 
     /// Get the stream sender's status for inspection.
     ///
-    /// The function is sychronous. It can be used (optionally) by the user of
+    /// The function is synchronous. It can be used (optionally) by the user of
     /// the class before calling the asynchronous function sendChunk.
     ///
     /// sendChunk will attempt to send a chunk if and only if the status is
@@ -152,7 +154,7 @@ module {
       if (shutdown) return #shutdown;
       if (stopped) return #stopped;
       if (paused) return #paused;
-      if (concurrentChunks == settings.windowSize) return #busy;
+      if (concurrentChunks >= settings.windowSize) return #busy;
       return #ready;
     };
 
@@ -168,7 +170,7 @@ module {
       if (shutdown) throw Error.reject("Sender shut down");
       if (stopped) throw Error.reject("Stream stopped by receiver");
       if (paused) throw Error.reject("Stream is paused");
-      if (concurrentChunks == settings.windowSize) throw Error.reject("Stream is busy");
+      if (concurrentChunks >= settings.windowSize) throw Error.reject("Stream is busy");
 
       let start = head;
       let elements = do {
@@ -360,7 +362,7 @@ module {
     public func isStopped() : Bool = stopped;
 
     /// Check busy status of sender.
-    public func isBusy() : Bool = concurrentChunks == settings.windowSize;
+    public func isBusy() : Bool = concurrentChunks >= settings.windowSize;
 
     /// Check busy level of sender, e.g. current amount of outgoing calls in flight.
     public func busyLevel() : Nat = concurrentChunks;

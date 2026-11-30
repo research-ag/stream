@@ -49,3 +49,25 @@ do {
   time := 4;
   assert receiver.onChunk((2, #chunk(["abc"]))) == #stop 0;
 };
+
+// polling isStopped() must not refresh the timeout
+do {
+  var time = 0;
+  let receiver = StreamReceiver.StreamReceiver<Text>(func(_, _) = true, ?(2, func() = time));
+  assert receiver.onChunk((0, #chunk(["abc"]))) == #ok;
+  assert receiver.lastChunkReceived() == 0;
+
+  time := 1;
+  assert not receiver.isStopped();
+  assert receiver.lastChunkReceived() == 0;
+
+  time := 2;
+  assert not receiver.isStopped();
+  assert receiver.lastChunkReceived() == 0;
+
+  // no chunk was received for longer than the timeout
+  time := 3;
+  assert receiver.isStopped();
+  assert receiver.onChunk((1, #chunk(["abc"]))) == #stop 0;
+  assert receiver.lastChunkReceived() == 0;
+};
