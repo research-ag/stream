@@ -108,7 +108,7 @@ module {
       };
       let #chunk ch = msg else return #ok;
       let n = switch (maxLength) {
-        case (?max) min(max - length_, ch.size());
+        case (?max) if (max > length_) min(max - length_, ch.size()) else 0;
         case (null) ch.size();
       };
       var i = 0;
